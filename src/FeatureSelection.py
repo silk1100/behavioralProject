@@ -120,8 +120,8 @@ class FeatureSelector(SelectorMixin, base.BaseEstimator):
             #     return {name: rfe.transform(X) for name, rfe in self.rfe_.items()}
             # else:
             #     return {name: rfe.transform(self.normalizer.transform(X)) for name, rfe in self.rfe_.items()}
-        if self.normalizer is None:
-            return self.rfe_.transform(X)
+        # X is already normalized by run(), so the single-selector case is the same as the dict case
+        return self.rfe_.transform(X)
         #     return self.rfe_.transform(X)
         # else:
         #     return self.rfe_.transform(self.normalizer.transform(X))

@@ -139,7 +139,7 @@ class BehavioralDiagnosis:
                 updated_predictions[idx] = pred - (1 - score)
         return updated_predictions
 
-    def predict(self, X, method='performance_weighted'):
+    def predict(self, X, method='weighted_average'):
         self._create_pipelines() # needs to be in the __init__()
         self._combine_pipelines(X)
         predictions_list = []
@@ -156,6 +156,8 @@ class BehavioralDiagnosis:
                 adj_scores = self.adjust_predictions(pred, scores_list[idx])
                 predictions_matrix[:, idx] = adj_scores
             final_scores = np.round(np.mean(predictions_matrix, axis=1))
+        else:
+            raise ValueError("method should be either 'majority_voting' or 'weighted_average'")
 
         return final_scores
 
@@ -187,8 +189,9 @@ if __name__ == '__main__':
     tn = C[1, 1]
     fp = C[1, 0]
     fn = C[0, 1]
-    print(f'specificity: {recall_score(y_true=original_labels, y_pred=y_hat)}')
-    print(f'sensitivity : {tn / (tn + fp)}')
+    # DX_GROUP: 1 = ASD (positive class), 2 = TD
+    print(f'sensitivity: {recall_score(y_true=original_labels, y_pred=y_hat)}')
+    print(f'specificity : {tn / (tn + fp)}')
     print(f'balanced accuracy : {balanced_accuracy_score(y_true=original_labels, y_pred=y_hat)}')
     print(f'f1 : {f1_score(y_true=original_labels, y_pred=y_hat)}')
     print(f'confusion matrix : {C}')

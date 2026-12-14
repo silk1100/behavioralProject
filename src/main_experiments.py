@@ -7,7 +7,11 @@ import Classifers
 import constants
 import dill
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
-from experiment_designer import exp_params
+try:
+    # Optional local file with a default experiment; experiments are normally passed as JSON configs.
+    from experiment_designer import exp_params
+except ImportError:
+    exp_params = None
 import utils
 import pandas as pd
 from matplotlib import pyplot as plt
@@ -78,6 +82,9 @@ class Experiment:
             self._parse_exp_params(experiment_params)
             self._expr_params = experiment_params
         else:
+            if exp_params is None:
+                raise ValueError("No experiment parameters given. Pass a JSON experiment config "
+                                 "(see experiments/) or create src/experiment_designer.py with exp_params.")
             self._parse_exp_params(exp_params)
             self._expr_params = exp_params
 
@@ -300,11 +307,13 @@ class Experiment:
                 NPV = tn / (tn + fn)
                 acc = (tp + tn) / (tp + tn + fp + fn)
                 f1 = 2 * tp / (2 * tp + fp + fn)
-                results_dict[krf][kml]['sens'] = recall_score(yhat, ytest)
+                # sklearn metrics take (y_true, y_pred); the arguments were previously swapped,
+                # which stored PPV under 'sens' and sensitivity under 'PPV'.
+                results_dict[krf][kml]['sens'] = recall_score(ytest, yhat)
                 results_dict[krf][kml]['spec'] = specificity
                 results_dict[krf][kml]['acc'] = accuracy_score(yhat, ytest)
                 results_dict[krf][kml]['f1'] = f1_score(yhat, ytest)
-                results_dict[krf][kml]['PPV'] = precision_score(yhat, ytest)
+                results_dict[krf][kml]['PPV'] = precision_score(ytest, yhat)
                 results_dict[krf][kml]['NPV'] = NPV
                 # results_dict[krf][kml]['auc'] = roc_auc_score(yhat, ytest)
 

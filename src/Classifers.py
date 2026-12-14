@@ -37,8 +37,8 @@ class CustomClassifier(base.BaseEstimator, base.ClassifierMixin):
         self.grid = self._update_grid()
         self.output_models_ = defaultdict(dict)
         self.selector_est_ = None
-        self.output_predictions_ = None
-        self.output_predictions_log_ = None
+        self.output_predictions_ = defaultdict(dict)
+        self.output_predictions_log_ = defaultdict(dict)
 
     def _handle_estimator(self, est: object) -> object:
         fixed_est = None
@@ -156,11 +156,12 @@ class CustomClassifier(base.BaseEstimator, base.ClassifierMixin):
 
     def _mult_predict(self, X):
         if isinstance(X, dict):
+            # Iterate over the fitted models: after fit(), self.grid holds output_models_ (keyed by selector)
             for rfe_sel, Xarr in X.items():
-                for clc in self.grid:
+                for clc in self.output_models_[rfe_sel]:
                     self.output_predictions_[rfe_sel][clc] = self.output_models_[rfe_sel][clc].predict(Xarr)
         else:
-            for clc in self.grid:
+            for clc in self.output_models_[self.selector_est_]:
                 self.output_predictions_[self.selector_est_][clc] = \
                     self.output_models_[self.selector_est_][clc].predict(X)
 
@@ -170,38 +171,38 @@ class CustomClassifier(base.BaseEstimator, base.ClassifierMixin):
     def _single_predict_proba(self, X):
         if isinstance(X, dict):
             for rfe_sel, Xarr in X.items():
-                self.output_predictions_[rfe_sel][self._clc_key] = \
-                    self.output_models_[rfe_sel][self._clc_key].predict_log(Xarr)
+                self.output_predictions_log_[rfe_sel][self._clc_key] = \
+                    self.output_models_[rfe_sel][self._clc_key].predict_proba(Xarr)
         else:
-            self.output_predictions_[self.selector_est_][self._clc_key] = \
-                self.output_models_[self.selector_est_][self._clc_key].predict_log(X)
+            self.output_predictions_log_[self.selector_est_][self._clc_key] = \
+                self.output_models_[self.selector_est_][self._clc_key].predict_proba(X)
 
-        return self.output_predictions_
+        return self.output_predictions_log_
 
     def _mult_predict_proba(self, X):
         if isinstance(X, dict):
             for rfe_sel, Xarr in X.items():
-                for clc in self.grid:
+                for clc in self.output_models_[rfe_sel]:
                     self.output_predictions_log_[rfe_sel][clc] = \
                         self.output_models_[rfe_sel][clc].predict_proba(Xarr)
         else:
-            for clc in self.grid:
-                self.output_predictions_[self.selector_est_][clc] = \
+            for clc in self.output_models_[self.selector_est_]:
+                self.output_predictions_log_[self.selector_est_][clc] = \
                     self.output_models_[self.selector_est_][clc].predict_proba(X)
         return self.output_predictions_log_
 
     def predict(self, X):
         if self._isMult_est:
-            result = self._single_predict(X)
-        else:
             result = self._mult_predict(X)
+        else:
+            result = self._single_predict(X)
         return result
 
     def predict_proba(self, X):
         if self._isMult_est:
-            result = self._single_predict_proba(X)
-        else:
             result = self._mult_predict_proba(X)
+        else:
+            result = self._single_predict_proba(X)
         return result
 
 
