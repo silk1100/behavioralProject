@@ -19,7 +19,7 @@ class ExperimentBuilder:
             raise ValueError("exp_input should be a path to directory with json files containing experiments or a path"
                              "to a single experiment json file")
 
-        self.main_output = constants.OUTPUT_DIR if output_dir is not None else output_dir
+        self.main_output = output_dir if output_dir is not None else constants.OUTPUT_DIR
         if self.singleExp:
             # Currently single experiment option is not functional
             if os.name == 'nt':
@@ -154,7 +154,7 @@ if __name__ == "__main__":
             output_dir = args[args.index('-o')+1]
     elif '--output' in args:
         if _validate_create_output_path(args[args.index('--output') + 1]):
-            output_dir = args[args.index('-o')+1]
+            output_dir = args[args.index('--output')+1]
     elif _validate_create_output_path(args[2]):
         output_dir = args[2]
     else:
